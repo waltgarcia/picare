@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="Picare",
@@ -106,12 +107,135 @@ references = [
         "Protocolos institucionales locales: adaptar siempre a normativa vigente y contexto asistencial.",
 ]
 
+medical_disclaimer = (
+    "Disclaimer medico: esta aplicacion tiene un fin orientativo y educativo. "
+    "No reemplaza una valoracion clinica integral ni la indicacion de un profesional de salud. "
+    "Ante dudas, deterioro o signos de alarma, consulte de inmediato a su equipo tratante."
+)
+
+braden_questions = [
+    {
+        "name": "Percepcion sensorial",
+        "key": "braden_percepcion",
+        "options": {
+            "Completamente limitada (1)": 1,
+            "Muy limitada (2)": 2,
+            "Ligeramente limitada (3)": 3,
+            "Sin limitacion (4)": 4,
+        },
+    },
+    {
+        "name": "Humedad",
+        "key": "braden_humedad",
+        "options": {
+            "Constantemente humeda (1)": 1,
+            "A menudo humeda (2)": 2,
+            "Ocasionalmente humeda (3)": 3,
+            "Raramente humeda (4)": 4,
+        },
+    },
+    {
+        "name": "Actividad",
+        "key": "braden_actividad",
+        "options": {
+            "Encamado (1)": 1,
+            "En silla (2)": 2,
+            "Camina ocasionalmente (3)": 3,
+            "Camina frecuentemente (4)": 4,
+        },
+    },
+    {
+        "name": "Movilidad",
+        "key": "braden_movilidad",
+        "options": {
+            "Completamente inmovil (1)": 1,
+            "Muy limitada (2)": 2,
+            "Ligeramente limitada (3)": 3,
+            "Sin limitacion (4)": 4,
+        },
+    },
+    {
+        "name": "Nutricion",
+        "key": "braden_nutricion",
+        "options": {
+            "Muy pobre (1)": 1,
+            "Probablemente inadecuada (2)": 2,
+            "Adecuada (3)": 3,
+            "Excelente (4)": 4,
+        },
+    },
+    {
+        "name": "Friccion y cizalla",
+        "key": "braden_friccion",
+        "options": {
+            "Problema importante (1)": 1,
+            "Problema potencial (2)": 2,
+            "Sin problema aparente (3)": 3,
+        },
+    },
+]
+
+norton_questions = [
+    {
+        "name": "Condicion fisica",
+        "key": "norton_fisica",
+        "options": {
+            "Muy mala (1)": 1,
+            "Mala (2)": 2,
+            "Regular (3)": 3,
+            "Buena (4)": 4,
+        },
+    },
+    {
+        "name": "Estado mental",
+        "key": "norton_mental",
+        "options": {
+            "Estupor/coma (1)": 1,
+            "Confuso (2)": 2,
+            "Apatetico (3)": 3,
+            "Alerta (4)": 4,
+        },
+    },
+    {
+        "name": "Actividad",
+        "key": "norton_actividad",
+        "options": {
+            "En cama (1)": 1,
+            "En silla (2)": 2,
+            "Camina con ayuda (3)": 3,
+            "Ambulante (4)": 4,
+        },
+    },
+    {
+        "name": "Movilidad",
+        "key": "norton_movilidad",
+        "options": {
+            "Inmovil (1)": 1,
+            "Muy limitada (2)": 2,
+            "Ligeramente limitada (3)": 3,
+            "Completa (4)": 4,
+        },
+    },
+    {
+        "name": "Incontinencia",
+        "key": "norton_incontinencia",
+        "options": {
+            "Doble incontinencia (1)": 1,
+            "Urinaria (2)": 2,
+            "Ocasional (3)": 3,
+            "Continente (4)": 4,
+        },
+    },
+]
+
 
 def set_defaults() -> None:
-        if "selected_profile" not in st.session_state:
-                st.session_state.selected_profile = None
-        if "search_term" not in st.session_state:
-                st.session_state.search_term = ""
+    if "selected_profile" not in st.session_state:
+        st.session_state.selected_profile = None
+    if "search_term" not in st.session_state:
+        st.session_state.search_term = ""
+    if "risk_model" not in st.session_state:
+        st.session_state.risk_model = "Braden"
 
 
 def set_profile(profile_name: str) -> None:
@@ -219,7 +343,7 @@ def render_quick_checklist(profile_name: str, profile: dict) -> None:
 
 
 def render_profile_content(profile_name: str, profile: dict) -> None:
-    tabs = st.tabs(["Resumen", "Detalle", "Referencias"])
+    tabs = st.tabs(["Resumen", "Detalle", "Riesgo y recambios", "Referencias"])
 
     with tabs[0]:
         total_sections = len(profile["sections"])
@@ -267,9 +391,257 @@ def render_profile_content(profile_name: str, profile: dict) -> None:
                     st.write(f"- {item}")
 
     with tabs[2]:
+        render_risk_and_repositioning(profile_name)
+
+    with tabs[3]:
         st.markdown("### Fuentes recomendadas")
         for ref in references:
             st.write(f"- {ref}")
+
+
+def classify_braden(score: int) -> tuple[str, int, list[str]]:
+    if score <= 9:
+        return (
+            "Riesgo muy alto",
+            1,
+            [
+                "Recambio postural cada 1 hora (o antes si hay dolor o enrojecimiento persistente).",
+                "Superficie especializada de redistribucion de presion y descarga estricta de talones.",
+                "Vigilancia de piel en cada turno y plan nutricional intensivo.",
+            ],
+        )
+    if score <= 12:
+        return (
+            "Riesgo alto",
+            2,
+            [
+                "Recambio postural cada 2 horas en cama y alivio de presion frecuente en silla.",
+                "Uso de protecciones cutaneas y control estricto de humedad.",
+                "Reevaluacion de riesgo diaria o ante cambios clinicos.",
+            ],
+        )
+    if score <= 14:
+        return (
+            "Riesgo moderado",
+            2,
+            [
+                "Recambio postural cada 2 horas y educacion activa a cuidador/familia.",
+                "Barreras de piel y soporte para nutricion/hidratacion.",
+                "Control de friccion y cizalla en movilizaciones.",
+            ],
+        )
+    if score <= 18:
+        return (
+            "Riesgo leve",
+            3,
+            [
+                "Recambio postural cada 3 horas segun tolerancia y estado clinico.",
+                "Inspeccion diaria de zonas de apoyo y refuerzo educativo.",
+                "Mantener movilizacion y descarga de prominencias oseas.",
+            ],
+        )
+    return (
+        "Riesgo bajo",
+        4,
+        [
+            "Mantener movilizacion regular y autoalivio de presion.",
+            "Control diario de piel, hidratacion y nutricion.",
+            "Revaluar con escala si hay cambios funcionales o clinicos.",
+        ],
+    )
+
+
+def classify_norton(score: int) -> tuple[str, int, list[str]]:
+    if score <= 9:
+        return (
+            "Riesgo muy alto",
+            1,
+            [
+                "Recambio postural cada 1 hora con supervison estrecha.",
+                "Superficie de apoyo avanzada y descarga de talones continua.",
+                "Reevaluacion frecuente y vigilancia de signos de lesion profunda.",
+            ],
+        )
+    if score <= 12:
+        return (
+            "Riesgo alto",
+            2,
+            [
+                "Recambio postural cada 2 horas y plan de movilizacion asistida.",
+                "Control de humedad e incontinencia con barreras de piel.",
+                "Reevaluar riesgo a diario y ajustar superficie de apoyo.",
+            ],
+        )
+    if score <= 14:
+        return (
+            "Riesgo moderado",
+            2,
+            [
+                "Recambio postural cada 2 horas con tecnicas de baja cizalla.",
+                "Monitorear piel por turno y educar al cuidador en alarma temprana.",
+                "Optimizar hidratacion, aporte proteico y movilidad funcional.",
+            ],
+        )
+    return (
+        "Riesgo bajo",
+        3,
+        [
+            "Movilizacion regular y cambios cada 3 horas segun tolerancia.",
+            "Inspeccion diaria de piel y reevaluacion ante deterioro funcional.",
+            "Mantener medidas preventivas basicas y educacion continua.",
+        ],
+    )
+
+
+def position_plan(hours: int) -> list[str]:
+    if hours <= 1:
+        return [
+            "Supino con talones descargados",
+            "Lateral 30 grados derecho",
+            "Supino",
+            "Lateral 30 grados izquierdo",
+        ]
+    if hours == 2:
+        return [
+            "Supino con microcambios",
+            "Lateral 30 grados derecho",
+            "Supino",
+            "Lateral 30 grados izquierdo",
+        ]
+    return [
+        "Supino o semi-Fowler bajo",
+        "Lateral 30 grados derecho",
+        "Lateral 30 grados izquierdo",
+    ]
+
+
+def render_notifications_block(interval_hours: int, positions: list[str]) -> None:
+    st.markdown("#### Notificaciones web de recambio")
+    st.write(
+        "Si activas esta opcion, el navegador puede enviar un recordatorio cada intervalo sugerido "
+        "con la posicion recomendada para el siguiente cambio."
+    )
+
+    if not st.checkbox("Activar notificaciones web por recambio", key="enable_web_notifications"):
+        return
+
+    interval_ms = max(interval_hours, 1) * 60 * 60 * 1000
+    sequence_js = "[" + ",".join([f'\"{pos}\"' for pos in positions]) + "]"
+
+    components.html(
+        f"""
+        <div style=\"font-family: sans-serif; padding: 0.5rem 0;\">
+          <strong>Notificaciones activas:</strong> cada {interval_hours} hora(s).
+        </div>
+        <script>
+          const intervalMs = {interval_ms};
+          const sequence = {sequence_js};
+          let idx = 0;
+
+          function sendReminder() {{
+            if (!('Notification' in window)) {{
+              return;
+            }}
+            const nextPosition = sequence[idx % sequence.length];
+            idx += 1;
+            new Notification('Picare - Recambio sugerido', {{
+              body: `Realizar recambio ahora. Posicion sugerida: ${{nextPosition}}.`,
+              tag: 'picare-recambio',
+              renotify: true
+            }});
+          }}
+
+          async function initNotifications() {{
+            if (!('Notification' in window)) {{
+              return;
+            }}
+
+            if (Notification.permission === 'default') {{
+              await Notification.requestPermission();
+            }}
+
+            if (Notification.permission === 'granted') {{
+              sendReminder();
+              setInterval(sendReminder, intervalMs);
+            }}
+          }}
+
+          initNotifications();
+        </script>
+        """,
+        height=120,
+    )
+
+
+def render_professional_wound_guidance() -> None:
+    st.markdown("#### Cuidado orientativo de lesiones por presion")
+    st.write("Para lesiones grado 1:")
+    st.write("- Proteger la piel y disminuir presion en la zona.")
+    st.write("- Movilizar al paciente y optimizar microclima/humedad.")
+    st.write("- Considerar espumas profilacticas (ejemplos comerciales: Mepilex Border, Allevyn) segun disponibilidad local.")
+
+    st.write("Para lesiones grado 2, 3 y 4:")
+    st.write("- Limpiar la herida con solucion adecuada no citotoxica.")
+    st.write("- Desbridar tejido no viable, preferentemente enzimatico o autolitico si esta indicado.")
+    st.write("- Usar antimicrobiano topico cuando haya sospecha o evidencia de colonizacion critica/infeccion (ejemplos: plata ionica, PHMB, yodo cadexomero).")
+    st.write("- Utilizar espuma para manejo de exudado y reduccion de presion, junto con descarga y recambio postural.")
+
+
+def render_risk_and_repositioning(profile_name: str) -> None:
+    st.markdown("### Valoracion de riesgo y recambios")
+    st.write(
+        "Completa un cuestionario para estimar riesgo con escala Braden o Norton y obtener "
+        "recomendaciones especificas de prevencion."
+    )
+
+    model = st.radio(
+        "Escala de valoracion",
+        ["Braden", "Norton"],
+        horizontal=True,
+        key="risk_model",
+    )
+
+    if model == "Braden":
+        total = 0
+        st.markdown("#### Cuestionario Braden")
+        for question in braden_questions:
+            labels = list(question["options"].keys())
+            selected = st.selectbox(question["name"], labels, key=question["key"])
+            total += question["options"][selected]
+
+        risk_label, recambio_horas, recommendations = classify_braden(total)
+        score_caption = "Puntaje Braden (6-23)"
+    else:
+        total = 0
+        st.markdown("#### Cuestionario Norton")
+        for question in norton_questions:
+            labels = list(question["options"].keys())
+            selected = st.selectbox(question["name"], labels, key=question["key"])
+            total += question["options"][selected]
+
+        risk_label, recambio_horas, recommendations = classify_norton(total)
+        score_caption = "Puntaje Norton (5-20)"
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric(score_caption, total)
+    m2.metric("Nivel de riesgo", risk_label)
+    m3.metric("Recambio sugerido", f"Cada {recambio_horas} h")
+
+    st.markdown("#### Recomendaciones segun puntaje")
+    for recommendation in recommendations:
+        st.write(f"- {recommendation}")
+
+    positions = position_plan(recambio_horas)
+    st.markdown("#### Posiciones sugeridas de recambio")
+    for idx, position in enumerate(positions, start=1):
+        st.write(f"{idx}. {position}")
+
+    render_notifications_block(recambio_horas, positions)
+
+    if profile_name == "Profesional de la salud":
+        render_professional_wound_guidance()
+
+    st.warning(medical_disclaimer)
 
 
 set_defaults()

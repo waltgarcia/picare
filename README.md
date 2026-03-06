@@ -12,6 +12,13 @@ The app is now implemented as a Streamlit webapp with:
 	- Healthcare professional (`Profesional de la salud`).
 - A `Cambiar perfil` action.
 - Clinical content aligned with international guidance (GNEAUPP and NPIAP/EPUAP/PPPIA consensus references).
+- Risk assessment questionnaire with selectable scale:
+	- Braden score with automatic risk interpretation and recommendations.
+	- Norton score with automatic risk interpretation and recommendations.
+- Suggested repositioning interval and position sequence according to risk level.
+- Optional browser web notifications for scheduled repositioning reminders with suggested next position.
+- Expanded professional section with practical pressure injury care guidance by severity level.
+- In-app medical disclaimer clarifying that guidance is educational and does not replace medical assessment.
 
 ## Run locally
 
@@ -76,6 +83,31 @@ Implemented UX/UI improvements:
 - Added keyword filter to narrow recommendations in long clinical content.
 - Added summary metrics (`Secciones`, `Puntos practicos`, profile type) to improve orientation.
 - Applied consistent visual theme in `.streamlit/config.toml` for better readability and hierarchy.
+- Added a dedicated `Riesgo y recambios` tab with:
+	- Interactive Braden/Norton questionnaires.
+	- Risk-specific prevention recommendations.
+	- Position change plan and reminder notifications.
+	- Professional wound care guidance (including generic product categories and common commercial examples).
+
+## Clinical guidance included
+
+The professional module includes general wound care orientation:
+
+- Grade 1:
+	- Protect skin.
+	- Mobilize and offload pressure.
+	- Consider pressure redistribution/protective products.
+- Grades 2, 3 and 4:
+	- Clean wound with appropriate non-cytotoxic solution.
+	- Debride non-viable tissue (prefer enzymatic or autolytic methods when indicated).
+	- Consider antimicrobial strategy when clinically indicated.
+	- Use foam dressing and pressure redistribution/offloading.
+
+Commercial examples are provided only as broad references (availability varies by region and institutional protocol).
+
+## Medical disclaimer
+
+This application is intended for orientation and education. It does not replace professional medical evaluation, diagnosis, or treatment decisions.
 
 ## Security audit after UX changes
 
